@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { hostname, tmpdir } from "node:os";
-import { existsSync, realpathSync, statSync, writeFileSync } from "node:fs";
-import { basename, resolve, join, isAbsolute } from "node:path";
+import { existsSync, mkdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, resolve, join, isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import {
@@ -210,6 +210,7 @@ function serializeSession(snapshot: SessionSnapshot): string {
 }
 export function materializeSessionSnapshot(path: string, snapshot: SessionSnapshot): void {
   if (!sessionFileIsUnwritten(path)) return;
+  mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, serializeSession(snapshot), {
     encoding: "utf8",
     flag: existsSync(path) ? "w" : "wx",
