@@ -12,6 +12,7 @@ import registerExtension, {
   MARKERS,
   createMarkerUpdater,
   createWorktrunkClient,
+  forkSessionFromSnapshot,
   formatCatalog,
   formatCommandHelp,
   helpRequest,
@@ -549,6 +550,25 @@ test("Worktrunk client reads lists and reports failures", async () => {
 
   const failing = createWorktrunkClient(async () => ({ code: 1, stderr: "needs approval" }));
   await assert.rejects(failing.list(process.cwd()), /wt list failed: needs approval.*approvals add/s);
+});
+
+test("forking an unwritten session creates its missing source directory", async () => {
+  const root = await mkdtemp(join(tmpdir(), "pi-worktrunk-snapshot-"));
+  try {
+    const manager = SessionManager.inMemory(join(root, "repo"));
+    manager.appendSessionInfo("first switch");
+    const source = join(root, "sessions", "repo", "source.jsonl");
+    const target = join(root, "repo.feature");
+    const { destinationSession } = forkSessionFromSnapshot(source, target, {
+      header: manager.getHeader()!,
+      entries: manager.getEntries(),
+    }, join(root, "destination"));
+    assert.deepEqual(SessionManager.open(source).getEntries(), manager.getEntries());
+    const destination = SessionManager.open(destinationSession);
+    assert.equal(destination.getCwd(), target);
+    assert.equal(destination.getHeader()?.parentSession, source);
+    assert.equal(destination.getSessionName(), "first switch");
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 test("create-and-switch moves and resumes model work", async () => {
