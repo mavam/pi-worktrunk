@@ -274,6 +274,27 @@ function baseApi(options: {
   } as any;
 }
 
+test("the working marker stays set across retries until Pi settles", async () => {
+  const handlers = new Map<string, any>();
+  const calls: string[][] = [];
+  extension(baseApi({
+    handlers, commands: new Map(), tools: new Map(),
+    async exec(_program, args) {
+      calls.push(args);
+      return { code: 0, stdout: "" };
+    },
+  }));
+  const ctx = { cwd: process.cwd() };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await handlers.get("agent_start")({}, ctx);
+    await handlers.get("agent_end")({}, ctx);
+  }
+  const working = markerArgs(MARKERS.working);
+  assert.deepEqual(calls, [working, working]);
+  await handlers.get("agent_settled")({}, ctx);
+  assert.deepEqual(calls, [working, working, markerArgs(MARKERS.waiting)]);
+});
+
 test("tool registers synchronously before repository-specific discovery", async () => {
   const handlers = new Map<string, any>();
   const commands = new Map<string, any>();

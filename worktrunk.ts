@@ -1658,10 +1658,10 @@ export default function extension(
     await tracker.markWaiting(ctx.cwd);
   });
   pi.on("agent_start", (_event, ctx) => tracker.markWorking(ctx.cwd));
-  pi.on("agent_end", (_event, ctx) => {
+  pi.on("agent_end", () => {
     blockToolCalls = false;
-    return tracker.markWaiting(ctx.cwd);
   });
+  pi.on("agent_settled", (_event, ctx) => tracker.markWaiting(ctx.cwd));
   pi.on("session_shutdown", (event, ctx) => {
     blockToolCalls = false;
     terminal.restore(ctx, event.reason);

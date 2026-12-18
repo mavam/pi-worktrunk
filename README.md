@@ -101,7 +101,7 @@ The extension maps Pi lifecycle events to Worktrunk branch markers:
 
 - `session_start` sets `💬`.
 - `agent_start` sets `🤖`.
-- `agent_end` restores `💬`.
+- `agent_settled` restores `💬` once Pi has finished any automatic retries or continuations.
 - `session_shutdown` clears the marker.
 
 ## 🧰 Agent tool
